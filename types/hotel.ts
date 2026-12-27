@@ -1,3 +1,8 @@
+export interface Coordinates {
+  lat: number; // Өргөрөг
+  lng: number; // Уртраг
+}
+
 export interface Hotel {
   id: string; // Зочид буудлын ID
   name: string; // Нэр (Англи)
@@ -17,10 +22,8 @@ export interface Hotel {
   images: string[]; // Зургууд
   amenities: string[]; // Тав тух
   roomTypes: RoomType[]; // Өрөөний төрлүүд
-  coordinates?: {
-    lat: number; // Өргөрөг
-    lng: number; // Уртраг
-  };
+  coordinates?: Coordinates; // Байршил
+  distanceKm?: number; // Хэрэглэгчээс буудал хүртэлх зай (ойролцоох хайлтад)
   bookingUrl?: string; // Rakuten захиалгын хуудасны URL
   affiliateUrl?: string; // Rakuten-аас ирсэн affiliate холбоос (Affiliate ID тохируулсан үед)
 

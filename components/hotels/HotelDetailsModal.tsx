@@ -1,5 +1,6 @@
 'use client'; // Клиент талд ажиллах компонент
 
+import { mapDirectionsUrl, mapEmbedUrl, mapSearchUrl } from '@/lib/googleMaps'; // Google Maps холбоосууд
 import { Hotel } from '@/types/hotel'; // Зочид буудлын төрлийг импортлох
 import { Language, useTranslation } from '@/lib/i18n'; // Орчуулгын функцийг импортлох
 import { useEffect } from 'react'; // React-ийн useEffect хукийг импортлох
@@ -59,7 +60,7 @@ export default function HotelDetailsModal({ hotel, language, isOpen, onClose }: 
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"> {/* Модалын гаднах хүрээ */}
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-6"> {/* Модалын гаднах хүрээ */}
             {/* Арын бүдэгрүүлсэн хэсэг */}
             <div
                 className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
@@ -67,10 +68,10 @@ export default function HotelDetailsModal({ hotel, language, isOpen, onClose }: 
             />
 
             {/* Модалын агуулга */}
-            <div className="relative w-full max-w-4xl max-h-[90vh] bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in duration-200">
+            <div className="relative w-full max-w-4xl h-[100dvh] sm:h-auto sm:max-h-[90vh] bg-white sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-in fade-in zoom-in duration-200">
 
                 {/* Толгой / Зургийн хэсэг */}
-                <div className="relative h-64 sm:h-80 shrink-0">
+                <div className="relative h-52 sm:h-80 shrink-0">
                     <img
                         src={hotel.images[0]} // Зураг
                         alt={getLocalizedName()} // Зургийн тайлбар
@@ -81,15 +82,15 @@ export default function HotelDetailsModal({ hotel, language, isOpen, onClose }: 
                     />
                     <button
                         onClick={onClose} // Хаах товч
-                        className="absolute top-4 right-4 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition-colors backdrop-blur-md"
+                        className="absolute top-[max(1rem,env(safe-area-inset-top))] right-4 z-10 bg-black/60 hover:bg-black/70 text-white p-2 rounded-full transition-colors backdrop-blur-md"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                         </svg>
                     </button>
 
-                    <div className="absolute bottom-0 left-0 right-0 bg-black/60 p-6 pt-20 text-white"> {/* Зургийн дээрх мэдээлэл */}
-                        <h2 className="text-3xl font-bold mb-2 text-shadow">{getLocalizedName()}</h2> {/* Нэр */}
+                    <div className="absolute bottom-0 left-0 right-0 bg-black/60 p-4 sm:p-6 sm:pt-20 text-white"> {/* Зургийн дээрх мэдээлэл */}
+                        <h2 className="text-xl sm:text-3xl font-bold mb-2 text-shadow">{getLocalizedName()}</h2> {/* Нэр */}
                         <div className="flex items-center gap-4 text-sm">
                             <span className="bg-yellow-500 text-black px-2 py-0.5 rounded font-bold flex items-center gap-1">
                                 {hotel.rating > 0 ? hotel.rating.toFixed(1) : 'N/A'} {/* Үнэлгээ */}
@@ -102,7 +103,7 @@ export default function HotelDetailsModal({ hotel, language, isOpen, onClose }: 
                 </div>
 
                 {/* Гүйлгэх боломжтой агуулга */}
-                <div className="flex-1 overflow-y-auto p-6 bg-gray-50">
+                <div className="flex-1 overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 bg-gray-50">
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
                         {/* Зүүн багана: Үндсэн мэдээлэл */}
@@ -147,7 +148,7 @@ export default function HotelDetailsModal({ hotel, language, isOpen, onClose }: 
                                         {Object.entries(hotel.detailedRatings).map(([key, value]) => (
                                             value && (
                                                 <div key={key} className="bg-white p-3 rounded-xl border border-gray-100 shadow-sm">
-                                                    <div className="text-xs text-gray-500 uppercase tracking-wider mb-1">{key}</div>
+                                                    <div className="text-sm text-gray-600 uppercase tracking-wider mb-1">{key}</div>
                                                     <div className="flex items-end gap-2">
                                                         <span className="text-xl font-bold text-gray-800">{value.toFixed(1)}</span>
                                                         <div className="h-1.5 flex-1 bg-gray-100 rounded-full mb-1.5 overflow-hidden">
@@ -163,15 +164,34 @@ export default function HotelDetailsModal({ hotel, language, isOpen, onClose }: 
                                     </div>
                                 </section>
                             )}
+
+                            {/* Google Maps */}
+                            <section>
+                                <h3 className="text-lg font-bold text-gray-900 mb-3">{t.map}</h3>
+                                <iframe
+                                    src={mapEmbedUrl(hotel, language)}
+                                    title={`${t.map}: ${getLocalizedName()}`}
+                                    className="w-full h-64 rounded-xl border border-gray-200"
+                                    loading="lazy"
+                                />
+                                <div className="mt-3 flex flex-wrap gap-4 text-base font-medium text-blue-700">
+                                    <a href={mapSearchUrl(hotel)} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                                        📍 {t.openInMaps}
+                                    </a>
+                                    <a href={mapDirectionsUrl(hotel)} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                                        🧭 {t.directions}
+                                    </a>
+                                </div>
+                            </section>
                         </div>
 
                         {/* Баруун багана: Хажуугийн мэдээлэл */}
                         <div className="space-y-6">
 
                             {/* Үнэ ба Захиалгын карт */}
-                            <div className="bg-white p-5 rounded-xl shadow-md border border-gray-100 sticky top-0">
+                            <div className="bg-white p-5 rounded-xl shadow-md border border-gray-100 lg:sticky lg:top-0">
                                 <div className="mb-4">
-                                    <p className="text-sm text-gray-500 mb-1">{t.perNight}</p>
+                                    <p className="text-sm text-gray-600 mb-1">{t.perNight}</p>
                                     <div className="text-3xl font-bold text-blue-600">
                                         ¥{hotel.price.toLocaleString()}
                                     </div>
@@ -184,7 +204,7 @@ export default function HotelDetailsModal({ hotel, language, isOpen, onClose }: 
                                     <span>{t.bookNow}</span>
                                 </button>
 
-                                <p className="text-xs text-center text-gray-400">
+                                <p className="text-sm text-center text-gray-600">
                                     Powered by Rakuten Travel
                                 </p>
                             </div>
@@ -192,7 +212,7 @@ export default function HotelDetailsModal({ hotel, language, isOpen, onClose }: 
                             {/* Байршлын дэлгэрэнгүй */}
                             <div className="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
                                 <h4 className="font-bold text-gray-900 mb-3">Location Details</h4>
-                                <div className="space-y-3 text-sm">
+                                <div className="space-y-3 text-base">
                                     {hotel.postalCode && (
                                         <div className="flex gap-3">
                                             <span className="text-gray-700">{hotel.postalCode}</span>

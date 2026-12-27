@@ -12,6 +12,9 @@ interface SearchBarProps {
   onToggleFilters: () => void; // Шүүлтүүрийг харуулах/нуух функц
   onCityChange: (cityKey: string) => void; // Хот өөрчлөгдөх үед дуудагдах функц
   selectedCity: string; // Сонгогдсон хот
+  onNearMe: () => void; // Миний ойролцоо хайх функц
+  isNear: boolean; // Ойролцоох хайлт идэвхтэй эсэх
+  locating: boolean; // Байршил тогтоож буй эсэх
 }
 
 // SearchBar компонент
@@ -22,6 +25,9 @@ export default function SearchBar({
   onToggleFilters,
   onCityChange,
   selectedCity,
+  onNearMe,
+  isNear,
+  locating,
 }: SearchBarProps) {
   const t = useTranslation(language); // Орчуулгын хувьсагч
 
@@ -47,27 +53,36 @@ export default function SearchBar({
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-lg p-6"> {/* Гаднах хүрээ */}
+    <div className="bg-white rounded-lg shadow-lg p-4 sm:p-6"> {/* Гаднах хүрээ */}
       <div className="grid grid-cols-1 md:grid-cols-5 gap-4"> {/* Grid бүтэц */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2"> {/* Очих газар шошго */}
+          <label className="block text-base font-medium text-gray-800 mb-2"> {/* Очих газар шошго */}
             {t.destination}
           </label>
           <select
-            value={selectedCity} // Сонгогдсон утга
+            value={isNear ? '' : selectedCity} // Сонгогдсон утга
             onChange={(e) => onCityChange(e.target.value)} // Өөрчлөлтийг зохицуулах
             className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white" // Загвар
           >
+            {isNear && <option value="">📍 {t.nearMe}</option>}
             {Object.keys(RAKUTEN_AREAS).map((key) => ( // Бүх бүс нутгаар давтах
               <option key={key} value={key}>
                 {getCityName(key)} {/* Хотын нэр */}
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            onClick={onNearMe} // Байршлаар хайх
+            disabled={locating}
+            className="mt-1 min-h-[44px] text-base font-medium text-blue-700 hover:underline disabled:text-gray-500"
+          >
+            📍 {locating ? t.locating : t.nearMe}
+          </button>
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2"> {/* Ирэх өдөр шошго */}
+          <label className="block text-base font-medium text-gray-800 mb-2"> {/* Ирэх өдөр шошго */}
             {t.checkIn}
           </label>
           <input
@@ -80,7 +95,7 @@ export default function SearchBar({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2"> {/* Гарах өдөр шошго */}
+          <label className="block text-base font-medium text-gray-800 mb-2"> {/* Гарах өдөр шошго */}
             {t.checkOut}
           </label>
           <input
@@ -95,7 +110,7 @@ export default function SearchBar({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2"> {/* Зочид шошго */}
+          <label className="block text-base font-medium text-gray-800 mb-2"> {/* Зочид шошго */}
             {t.guests}
           </label>
           <input

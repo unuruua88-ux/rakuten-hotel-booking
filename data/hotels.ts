@@ -45,6 +45,9 @@ const DESCRIPTIONS = {
   },
 };
 
+// Нэг өрөөнд багтах хүний тоо
+const CAPACITY = { budget: 2, business: 3, ryokan: 4, resort: 5, luxury: 6 };
+
 const PHOTOS = {
   terrace: '1445019980597-93fa8acb246c',
   palmHotel: '1455587734955-081b22074882',
@@ -77,6 +80,49 @@ const PREFECTURES = {
   Hokkaido: '北海道',
   Okinawa: '沖縄県',
   Fukuoka: '福岡県',
+};
+
+// Станц (станцгүй бол хот)-ын ойролцоо байршил [өргөрөг, уртраг]
+const LOCATIONS: Record<string, [number, number]> = {
+  'Ueno': [35.7138, 139.7773],
+  'Asakusa': [35.7108, 139.7976],
+  'Shinjuku': [35.6909, 139.7003],
+  'Yotsuya': [35.6860, 139.7302],
+  'Shibuya': [35.6580, 139.7016],
+  'Ginza': [35.6717, 139.7650],
+  'Hamamatsucho': [35.6555, 139.7571],
+  'Namba': [34.6661, 135.5010],
+  'Nipponbashi': [34.6668, 135.5063],
+  'Umeda': [34.7025, 135.4976],
+  'Yodoyabashi': [34.6926, 135.5015],
+  'Tennoji': [34.6467, 135.5138],
+  'Universal City': [34.6680, 135.4380],
+  'Morinomiya': [34.6813, 135.5340],
+  'Kyoto': [34.9858, 135.7588],
+  'Shijo': [34.9956, 135.7595],
+  'Gion-Shijo': [35.0038, 135.7723],
+  'Kiyomizu-Gojo': [34.9959, 135.7686],
+  'Saga-Arashiyama': [35.0186, 135.6812],
+  'Nijojo-mae': [35.0115, 135.7515],
+  'Kyoto-Kawaramachi': [35.0037, 135.7690],
+  'Odori': [43.0606, 141.3545],
+  'Susukino': [43.0553, 141.3533],
+  'Sapporo': [43.0687, 141.3508],
+  'Makomanai': [42.9903, 141.3565],
+  'Otaru': [43.1979, 140.9937],
+  'Niseko': [42.8048, 140.6874],
+  'Kutchan': [42.9017, 140.7587],
+  'Makishi': [26.2169, 127.6915],
+  'Asahibashi': [26.2121, 127.6755],
+  'Chatan': [26.3166, 127.7570],
+  'Onna': [26.4975, 127.8536],
+  'Nago': [26.5916, 127.9774],
+  'Hakata': [33.5898, 130.4207],
+  'Nakasu-Kawabata': [33.5949, 130.4063],
+  'Tenjin': [33.5914, 130.3989],
+  'Ohorikoen': [33.5892, 130.3786],
+  'Nishijin': [33.5837, 130.3597],
+  'Chikuzen-Maebaru': [33.5573, 130.1995],
 };
 
 type Row = [
@@ -181,10 +227,11 @@ export const mockHotels: Hotel[] = Object.entries(ROWS).flatMap(([key, rows]) =>
           nameJp: 'スタンダードルーム',
           nameMn: 'Энгийн өрөө',
           price,
-          capacity: 2,
+          capacity: CAPACITY[kind],
           available: true,
         },
       ],
+      coordinates: { lat: LOCATIONS[station || city][0], lng: LOCATIONS[station || city][1] },
       nearestStation: station || undefined,
     })
   );

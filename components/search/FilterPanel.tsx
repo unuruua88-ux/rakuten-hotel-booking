@@ -39,10 +39,10 @@ export default function FilterPanel({
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-6 mt-4"> {/* Гаднах хүрээ */}
+    <div className="bg-white rounded-lg shadow-md p-4 sm:p-6 mt-4"> {/* Гаднах хүрээ */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6"> {/* Grid бүтэц */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2"> {/* Хот шошго */}
+          <label className="block text-base font-medium text-gray-800 mb-2"> {/* Хот шошго */}
             {t.city}
           </label>
           <select
@@ -62,7 +62,7 @@ export default function FilterPanel({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2"> {/* Муж шошго */}
+          <label className="block text-base font-medium text-gray-800 mb-2"> {/* Муж шошго */}
             {t.prefecture}
           </label>
           <select
@@ -82,7 +82,7 @@ export default function FilterPanel({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2"> {/* Үнэлгээ шошго */}
+          <label className="block text-base font-medium text-gray-800 mb-2"> {/* Үнэлгээ шошго */}
             {t.minRating}
           </label>
           <select
@@ -103,7 +103,7 @@ export default function FilterPanel({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2"> {/* Доод үнэ шошго */}
+          <label className="block text-base font-medium text-gray-800 mb-2"> {/* Доод үнэ шошго */}
             {t.price} (Min)
           </label>
           <input
@@ -121,7 +121,7 @@ export default function FilterPanel({
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2"> {/* Дээд үнэ шошго */}
+          <label className="block text-base font-medium text-gray-800 mb-2"> {/* Дээд үнэ шошго */}
             {t.price} (Max)
           </label>
           <input
@@ -140,19 +140,19 @@ export default function FilterPanel({
       </div>
 
       <div className="mt-6">
-        <label className="block text-sm font-medium text-gray-700 mb-3"> {/* Тав тух шошго */}
+        <label className="block text-base font-medium text-gray-800 mb-3"> {/* Тав тух шошго */}
           {t.amenities}
         </label>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2"> {/* Тав тухын жагсаалт */}
           {allAmenities.map((amenity) => ( // Бүх тав тухаар давтах
-            <label key={amenity} className="flex items-center space-x-2 cursor-pointer">
+            <label key={amenity} className="flex items-center space-x-2 min-h-[44px] cursor-pointer">
               <input
                 type="checkbox" // Checkbox
                 checked={(filters.amenities || []).includes(amenity)} // Сонгогдсон эсэх
                 onChange={() => handleAmenityToggle(amenity)} // Өөрчлөлтийг зохицуулах
                 className="rounded text-primary-500 focus:ring-primary-500" // Загвар
               />
-              <span className="text-sm text-gray-700">{amenity}</span> {/* Тав тухын нэр */}
+              <span className="text-base text-gray-800">{amenity}</span> {/* Тав тухын нэр */}
             </label>
           ))}
         </div>
