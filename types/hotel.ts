@@ -21,8 +21,8 @@ export interface Hotel {
     lat: number; // Өргөрөг
     lng: number; // Уртраг
   };
-  bookingUrl?: string; // Rakuten захиалгын хуудасны URL (affiliate параметртэй)
-  affiliateUrl?: string; // Tracking хийх бүрэн affiliate URL
+  bookingUrl?: string; // Rakuten захиалгын хуудасны URL
+  affiliateUrl?: string; // Rakuten-аас ирсэн affiliate холбоос (Affiliate ID тохируулсан үед)
 
   // Rakuten-ийн нэмэлт талбарууд
   access?: string; // Хэрхэн очих (Жишээ нь: "JR Токио станцаас 3 мин алхана")

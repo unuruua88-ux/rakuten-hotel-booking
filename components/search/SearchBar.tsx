@@ -33,6 +33,19 @@ export default function SearchBar({
     return area.name; // Англи хэлээр буцаах
   };
 
+  // Ирэх өдрийн маргааш: гарах өдрийн хамгийн эрт боломжит утга
+  const nextDay = (date: string) => {
+    const next = new Date(date);
+    next.setUTCDate(next.getUTCDate() + 1);
+    return next.toISOString().split('T')[0];
+  };
+
+  // Ирэх өдөр өөрчлөгдөхөд түүнээс өмнөх гарах өдрийг цэвэрлэх
+  const handleCheckInChange = (checkIn: string) => {
+    const keepCheckOut = !checkIn || !filters.checkOut || filters.checkOut > checkIn;
+    onFilterChange({ ...filters, checkIn, checkOut: keepCheckOut ? filters.checkOut : undefined });
+  };
+
   return (
     <div className="bg-white rounded-lg shadow-lg p-6"> {/* Гаднах хүрээ */}
       <div className="grid grid-cols-1 md:grid-cols-5 gap-4"> {/* Grid бүтэц */}
@@ -60,9 +73,7 @@ export default function SearchBar({
           <input
             type="date" // Огноо сонгох төрөл
             value={filters.checkIn || ''} // Утга
-            onChange={(e) =>
-              onFilterChange({ ...filters, checkIn: e.target.value }) // Шүүлтүүрийг шинэчлэх
-            }
+            onChange={(e) => handleCheckInChange(e.target.value)} // Шүүлтүүрийг шинэчлэх
             min={new Date().toISOString().split('T')[0]} // Өнөөдрөөс өмнөх өдрийг сонгохгүй
             className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" // Загвар
           />
@@ -78,7 +89,7 @@ export default function SearchBar({
             onChange={(e) =>
               onFilterChange({ ...filters, checkOut: e.target.value }) // Шүүлтүүрийг шинэчлэх
             }
-            min={filters.checkIn || new Date().toISOString().split('T')[0]} // Ирэх өдрөөс өмнөх өдрийг сонгохгүй
+            min={nextDay(filters.checkIn || new Date().toISOString().split('T')[0])} // Ирэх өдрөөс өмнөх өдрийг сонгохгүй
             className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" // Загвар
           />
         </div>

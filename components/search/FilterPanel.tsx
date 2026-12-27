@@ -1,11 +1,11 @@
 'use client'; // Клиент талд ажиллах компонент
 
-import { SearchFilters } from '@/types/hotel'; // Хайлтын шүүлтүүрийн төрлийг импортлох
+import { Hotel, SearchFilters } from '@/types/hotel'; // Хайлтын шүүлтүүрийн төрлийг импортлох
 import { Language, useTranslation } from '@/lib/i18n'; // Орчуулгын функцийг импортлох
-import { mockHotels } from '@/data/hotels'; // Туршилтын өгөгдлийг импортлох
 
 // FilterPanel компонентийн пропсуудын төрлийг тодорхойлох
 interface FilterPanelProps {
+  hotels: Hotel[]; // Татсан буудлууд (сонголтуудыг эндээс гаргана)
   filters: SearchFilters; // Хайлтын шүүлтүүрүүд
   onFilterChange: (filters: SearchFilters) => void; // Шүүлтүүр өөрчлөгдөх үед дуудагдах функц
   language: Language; // Сонгогдсон хэл
@@ -13,6 +13,7 @@ interface FilterPanelProps {
 
 // FilterPanel компонент
 export default function FilterPanel({
+  hotels,
   filters,
   onFilterChange,
   language,
@@ -20,12 +21,12 @@ export default function FilterPanel({
   const t = useTranslation(language); // Орчуулгын хувьсагч
 
   // Хотуудын жагсаалтыг давхардалгүй авч эрэмбэлэх
-  const cities = Array.from(new Set(mockHotels.map((h) => h.city))).sort();
+  const cities = Array.from(new Set(hotels.map((h) => h.city))).sort();
   // Мужуудын жагсаалтыг давхардалгүй авч эрэмбэлэх
-  const prefectures = Array.from(new Set(mockHotels.map((h) => h.prefecture))).sort();
+  const prefectures = Array.from(new Set(hotels.map((h) => h.prefecture))).sort();
   // Бүх тав тухыг давхардалгүй авч эрэмбэлэх
   const allAmenities = Array.from(
-    new Set(mockHotels.flatMap((h) => h.amenities))
+    new Set(hotels.flatMap((h) => h.amenities))
   ).sort();
 
   // Тав тухыг сонгох/болиулах функц

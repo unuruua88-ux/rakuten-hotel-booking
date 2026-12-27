@@ -8,6 +8,7 @@ import HotelCard from '@/components/hotels/HotelCard'; // Зочид буудл�
 import SearchBar from '@/components/search/SearchBar'; // Хайлтын талбарын компонентийг импортлох
 import FilterPanel from '@/components/search/FilterPanel'; // Шүүлтүүрийн самбарын компонентийг импортлох
 import Header from '@/components/Header'; // Толгой хэсгийн компонентийг импортлох
+import { filterHotels } from '@/lib/filterHotels'; // Шүүлтүүрийн функцийг импортлох
 import { useHotelSearch } from '@/lib/hooks/useHotelSearch'; // Зочид буудал хайх хукийг импортлох
 
 // Нүүр хуудасны компонент
@@ -18,22 +19,30 @@ export default function Home() {
   const [selectedCity, setSelectedCity] = useState('tokyo'); // Сонгогдсон хот (анхдагч нь Токио)
   const [selectedPriceRange, setSelectedPriceRange] = useState<string>('all'); // Сонгогдсон үнийн хүрээ
 
-  const { hotels, allHotels, loading, searchHotels } = useHotelSearch(); // Зочид буудал хайх хукийг ашиглах
+  const { allHotels, loading, error, isDemo, searchHotels } = useHotelSearch(); // Зочид буудал хайх хукийг ашиглах
   const t = useTranslation(language); // Орчуулгын хувьсагч
+
+  // Сул өрөөг хайхад ирэх, гарах өдөр хоёулаа хэрэгтэй
+  const hasDates = Boolean(filters.checkIn && filters.checkOut);
+  const checkIn = hasDates ? filters.checkIn : undefined;
+  const checkOut = hasDates ? filters.checkOut : undefined;
+  const guests = hasDates ? filters.guests : undefined; // Хүний тоо зөвхөн сул өрөөний хайлтад нөлөөлнө
 
   // Rakuten Travel API-аас зочид буудлын мэдээллийг татах
   useEffect(() => {
-    searchHotels(selectedCity, filters); // Хайлт хийх
-  }, [selectedCity, filters.checkIn, filters.checkOut, filters.guests]); // Эдгээр утгууд өөрчлөгдөхөд дахин ажиллана
+    searchHotels(selectedCity, { checkIn, checkOut, guests }); // Хайлт хийх
+  }, [selectedCity, checkIn, checkOut, guests]); // Эдгээр утгууд өөрчлөгдөхөд дахин ажиллана
 
   // Хот өөрчлөгдөх үед дуудагдах функц
   const handleCityChange = (cityKey: string) => {
     setSelectedCity(cityKey); // Сонгогдсон хотыг шинэчлэх
+    // Өмнөх хотын дүүрэг, муж, тав тухын сонголт шинэ хотод тохирохгүй тул цэвэрлэх
+    setFilters(prev => ({ ...prev, city: undefined, prefecture: undefined, amenities: undefined }));
   };
 
   // Үнийн хүрээгээр шүүх функц
   const getFilteredHotels = () => {
-    let filtered = [...allHotels]; // Бүх зочид буудлыг хуулж авах
+    let filtered = filterHotels(allHotels, filters); // Шүүлтүүрийн самбарын сонголтоор шүүх
 
     // Үнийн хүрээгээр шүүх
     if (selectedPriceRange !== 'all') {
@@ -80,6 +89,8 @@ export default function Home() {
           onCityChange={handleCityChange}
           selectedCity={selectedCity}
         /> {/* Хайлтын хэсэг */}
+
+        <p className="mt-3 text-sm text-gray-600">{hasDates ? t.vacancyOn : t.vacancyHint}</p> {/* Сул өрөөний тайлбар */}
 
         {/* Үнийн ангилалаар шүүх */}
         <div className="bg-white rounded-lg shadow-md p-6 mt-6">
@@ -144,11 +155,23 @@ export default function Home() {
 
         {showFilters && (
           <FilterPanel
+            hotels={allHotels}
             filters={filters}
             onFilterChange={handleFilterChange}
             language={language}
           />
         )} {/* Шүүлтүүрийн самбар */}
+
+        {isDemo && !error && ( // Rakuten түлхүүр тохируулаагүй үед
+          <p className="mt-6 rounded-lg bg-yellow-50 border border-yellow-300 p-4 text-yellow-900">
+            Жишээ өгөгдөл харуулж байна (огноо, зочдын тоо нөлөөлөхгүй). Бодит буудлууд харахын тулд .env.local файлд Rakuten түлхүүрээ оруулна уу.
+          </p>
+        )}
+        {error && ( // API алдаа гарсан үед
+          <p className="mt-6 rounded-lg bg-red-50 border border-red-300 p-4 text-red-900 break-words">
+            Буудлын мэдээлэл татаж чадсангүй: {error}
+          </p>
+        )}
 
         <div className="mt-8">
           {loading ? ( // Ачаалж байх үед

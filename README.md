@@ -52,11 +52,15 @@ npm install
 Төслийн үндсэн хавтас дотор `.env.local` нэртэй файл үүсгээд дараах мэдээллийг оруулна:
 
 ```env
-# Rakuten Developers сайтаас авсан App ID
-NEXT_PUBLIC_RAKUTEN_APP_ID=таны_app_id_энд_байна
+# Rakuten Developers сайтаас авсан Application ID ба Access Key
+RAKUTEN_APP_ID=таны_app_id_энд_байна
+RAKUTEN_ACCESS_KEY=таны_access_key_энд_байна
+
+# Rakuten-д бүртгүүлсэн сайтын хаяг
+RAKUTEN_SITE_URL=http://localhost:3000
 
 # Rakuten Affiliate сайтаас авсан Affiliate ID (Заавал биш)
-NEXT_PUBLIC_RAKUTEN_AFFILIATE_ID=таны_affiliate_id_энд_байна
+RAKUTEN_AFFILIATE_ID=таны_affiliate_id_энд_байна
 ```
 
 ### 4. Ажиллуулах
@@ -75,7 +79,7 @@ npm run dev
 1.  [Rakuten Developers](https://webservice.rakuten.co.jp/) сайт руу орно.
 2.  Баруун дээд буланд **"New App"** товчийг дарна.
 3.  Forms-ийг бөглөнө (App Name: "MyHotelApp", URL: "http://localhost:3000").
-4.  Үүссэн **App ID / Application ID**-г хуулж аваад `.env.local` файлд хийнэ.
+4.  Үүссэн **Application ID** болон **Access Key**-г хуулж аваад `.env.local` файлд хийнэ.
 
 ### 2. API Хүсэлт (Request) дотор юу байдаг вэ?
 Бид API руу дараах мэдээллийг илгээдэг (`lib/api/rakuten.ts`):
@@ -168,7 +172,7 @@ API-аас ирдэг өгөгдөл нь маш том JSON файл байда
 *   `api/rakuten.ts`: **Хамгийн чухал файл**.
     *   `fetchHotelsFromRakuten`: API руу хүсэлт илгээнэ.
     *   `transformRakutenResponse`: API-аас ирсэн өгөгдлийг цэвэрлэнэ.
-    *   `buildAffiliateUrl`: Мөнгө олох холбоосыг үүсгэнэ.
+    *   `affiliateId`-г хүсэлтэд явуулж, мөнгө олох холбоосыг Rakuten-аас авна.
 *   `hooks/useHotelSearch.ts`: Хайлтын логикийг тусад нь гаргасан файл. Loading, Error зэрэг төлвүүдийг удирдана.
 *   `i18n.ts`: Орчуулгын үгс.
 
@@ -182,8 +186,7 @@ API-аас ирдэг өгөгдөл нь маш том JSON файл байда
 Энэ систем нь Rakuten Affiliate-тай холбогдсон.
 
 1.  Хэрэглэгч "Захиалах" (Book Now) товчийг дарна.
-2.  Систем тухайн зочид буудлын URL дээр таны Affiliate ID-г нэмнэ.
-    *   `?scid=af_таны_id`
+2.  Систем хайлтын хүсэлтэд таны Affiliate ID-г (`affiliateId`) явуулсан тул Rakuten бэлэн affiliate холбоос буцаасан байна.
 3.  Хэрэглэгч Rakuten сайт руу шилжиж захиалга хийнэ.
 4.  Захиалга амжилттай болвол Rakuten танд шимтгэл (1% - 3%) төлнө.
 

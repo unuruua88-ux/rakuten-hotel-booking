@@ -1,5 +1,4 @@
-import { useState } from 'react'; // React-ийн useState хукийг импортлох
-import { fetchHotelsFromRakuten, RAKUTEN_AREAS } from '@/lib/api/rakuten'; // Rakuten API функц болон бүс нутгийн мэдээллийг импортлох
+import { useRef, useState } from 'react'; // React-ийн хукуудыг импортлох
 import { Hotel, SearchFilters } from '@/types/hotel'; // Төрлүүдийг импортлох
 
 // Зочид буудал хайх хук
@@ -9,52 +8,40 @@ export function useHotelSearch() {
     const [loading, setLoading] = useState(true); // Ачаалж буй эсэх төлөв
     const [error, setError] = useState<string | null>(null); // Алдааны мэдээлэл
 
+    const [isDemo, setIsDemo] = useState(false); // Жишээ өгөгдөл харуулж буй эсэх
+    const latestRequest = useRef(0); // Хамгийн сүүлийн хайлтын дугаар
+
     // Зочид буудал хайх функц
     const searchHotels = async (city: string, filters: SearchFilters) => {
+        const requestId = ++latestRequest.current;
         setLoading(true); // Ачаалж эхлэх
         setError(null); // Алдааг цэвэрлэх
         try {
-            const area = RAKUTEN_AREAS[city as keyof typeof RAKUTEN_AREAS]; // Сонгогдсон хотын мэдээллийг авах
-            if (!area) {
-                throw new Error('Invalid city selected'); // Хот буруу бол алдаа шидэх
-            }
+            // Өөрийн сервер (app/api/hotels) рүү хандана. Rakuten-ийг сервер дуудна
+            const query = new URLSearchParams({ city, guests: String(filters.guests || 1) });
+            if (filters.checkIn) query.set('checkIn', filters.checkIn);
+            if (filters.checkOut) query.set('checkOut', filters.checkOut);
 
-            const allHotelsFromAPI: Hotel[] = []; // Бүх зочид буудлыг хадгалах түр хувьсагч
+            const response = await fetch(`/api/hotels?${query}`);
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error);
 
-            // Илүү сайн гүйцэтгэлтэй байхын тулд олон хуудсыг зэрэг татах
-            const pages = [1, 2, 3]; // Татах хуудасны дугаарууд
-            const promises = pages.map(page =>
-                fetchHotelsFromRakuten({
-                    latitude: area.latitude, // Өргөрөг
-                    longitude: area.longitude, // Уртраг
-                    searchRadius: area.searchRadius, // Радиус
-                    adultNum: filters.guests || 1, // Зочдын тоо
-                    hits: 30, // Нэг хуудсанд ирэх илэрц
-                    page: page, // Хуудасны дугаар
-                    checkinDate: filters.checkIn, // Ирэх огноо
-                    checkoutDate: filters.checkOut, // Гарах огноо
-                })
-            );
+            // Хот хурдан солиход хуучин хариу шинийг дарахаас сэргийлэх
+            if (requestId !== latestRequest.current) return;
 
-            const results = await Promise.all(promises); // Бүх хүсэлтийг зэрэг ажиллуулах
-            results.forEach(pageHotels => allHotelsFromAPI.push(...pageHotels)); // Үр дүнг нэгтгэх
-
-            if (allHotelsFromAPI.length > 0) {
-                setHotels(allHotelsFromAPI); // Зочид буудлуудыг хадгалах
-                setAllHotels(allHotelsFromAPI); // Бүх зочид буудлуудыг хадгалах
-            } else {
-                setHotels([]); // Хоосон жагсаалт
-                setAllHotels([]); // Хоосон жагсаалт
-            }
+            setHotels(data.hotels);
+            setAllHotels(data.hotels);
+            setIsDemo(data.demo);
         } catch (err) {
+            if (requestId !== latestRequest.current) return;
             console.error('Error loading hotels:', err); // Алдааг лог хийх
-            setError('Failed to load hotels. Please try again.'); // Хэрэглэгчид харуулах алдаа
+            setError(err instanceof Error ? err.message : 'Failed to load hotels'); // Хэрэглэгчид харуулах алдаа
             setHotels([]); // Хоосон жагсаалт
             setAllHotels([]); // Хоосон жагсаалт
         } finally {
-            setLoading(false); // Ачаалж дуусах
+            if (requestId === latestRequest.current) setLoading(false); // Ачаалж дуусах
         }
     };
 
-    return { hotels, allHotels, loading, error, searchHotels, setHotels }; // Хукийн буцаах утгууд
+    return { hotels, allHotels, loading, error, isDemo, searchHotels, setHotels }; // Хукийн буцаах утгууд
 }

@@ -1,27 +1,15 @@
 /* eslint-disable */
 import { Hotel } from '@/types/hotel'; // Зочид буудлын төрлийг импортлох
 
-const RAKUTEN_APP_ID = process.env.NEXT_PUBLIC_RAKUTEN_APP_ID; // Rakuten App ID-г орчны хувьсагчаас авах
-const RAKUTEN_AFFILIATE_ID = process.env.NEXT_PUBLIC_RAKUTEN_AFFILIATE_ID; // Rakuten Affiliate ID-г орчны хувьсагчаас авах
+// NEXT_PUBLIC_ угтваргүй тул эдгээр утга зөвхөн сервер талд уншигдана
+const RAKUTEN_APP_ID = process.env.RAKUTEN_APP_ID; // Rakuten Application ID
+const RAKUTEN_ACCESS_KEY = process.env.RAKUTEN_ACCESS_KEY; // Rakuten Access Key (нууц)
+const RAKUTEN_SITE_URL = process.env.RAKUTEN_SITE_URL || 'http://localhost:3000'; // Rakuten-д бүртгүүлсэн сайтын хаяг
+const RAKUTEN_AFFILIATE_ID = process.env.RAKUTEN_AFFILIATE_ID; // Rakuten Affiliate ID-г орчны хувьсагчаас авах
 
-/**
- * Rakuten Affiliate URL үүсгэх
- * Зочид буудлын захиалгын URL дээр affiliate tracking параметрүүдийг нэмнэ
- *
- * Формат: {hotelUrl}?scid=af_{affiliateId}
- * Жишээ: https://hb.afl.rakuten.co.jp/hgc/...?scid=af_1234567
- */
-function buildAffiliateUrl(hotelUrl: string): string {
-  if (!hotelUrl) return ''; // URL байхгүй бол хоосон буцаах
-
-  // Хэрэв affiliate ID тохируулагдсан бол tracking параметрүүдийг нэмэх
-  if (RAKUTEN_AFFILIATE_ID && RAKUTEN_AFFILIATE_ID !== 'YOUR_AFFILIATE_ID') {
-    const separator = hotelUrl.includes('?') ? '&' : '?'; // URL-д ? байгаа эсэхийг шалгах
-    return `${hotelUrl}${separator}scid=af_${RAKUTEN_AFFILIATE_ID}`; // Affiliate ID-г нэмэх
-  }
-
-  // Affiliate ID байхгүй бол анхны URL-г буцаах
-  return hotelUrl;
+// Түлхүүрүүд тохируулагдсан эсэх
+export function isRakutenConfigured(): boolean {
+  return Boolean(RAKUTEN_APP_ID && RAKUTEN_ACCESS_KEY);
 }
 
 // Rakuten хайлтын параметрүүдийн интерфэйс
@@ -44,88 +32,105 @@ interface RakutenSearchParams {
  * Rakuten Travel API-аас зочид буудал хайх
  * Албан ёсны баримт бичиг: https://webservice.rakuten.co.jp/documentation
  * 
- * Үнэгүй эрх: Өдөрт 10,000 хүсэлт
- * Кредит карт шаардлагагүй!
+ * Зөвхөн сервер талаас (app/api/hotels/route.ts) дуудна.
  */
 export async function fetchHotelsFromRakuten(
   params: RakutenSearchParams = {}
 ): Promise<Hotel[]> {
-  if (!RAKUTEN_APP_ID || RAKUTEN_APP_ID === 'your_rakuten_app_id') {
-    // console.warn('⚠️ Rakuten App ID not configured.'); // App ID тохируулагдаагүй бол анхааруулга (одоогоор коммент болгосон)
-    return []; // Хоосон жагсаалт буцаах
+  if (!RAKUTEN_APP_ID || !RAKUTEN_ACCESS_KEY) {
+    throw new Error('RAKUTEN_APP_ID, RAKUTEN_ACCESS_KEY тохируулаагүй байна');
   }
 
-  try {
-    // Rakuten Travel Simple Hotel Search API endpoint
-    const url = new URL('https://app.rakuten.co.jp/services/api/Travel/SimpleHotelSearch/20170426');
+  // Хоёр огноо өгвөл тухайн өдрүүдэд сул өрөөтэй буудлыг (VacantHotelSearch),
+  // үгүй бол бүх буудлыг (SimpleHotelSearch) хайна
+  const searchVacancy = Boolean(params.checkinDate && params.checkoutDate);
+  const url = new URL(
+    `https://openapi.rakuten.co.jp/engine/api/Travel/${searchVacancy ? 'VacantHotelSearch' : 'SimpleHotelSearch'}/20170426`
+  );
 
-    // Параметрүүдийг бэлтгэх - Rakuten тодорхой формат шаарддаг
-    const searchParams: Record<string, string | number> = {
-      applicationId: RAKUTEN_APP_ID, // App ID
-      formatVersion: 2, // Форматын хувилбар
-    };
+  // Параметрүүдийг бэлтгэх - Rakuten тодорхой формат шаарддаг
+  const searchParams: Record<string, string | number> = {
+    applicationId: RAKUTEN_APP_ID, // App ID
+    formatVersion: 2, // Форматын хувилбар
+  };
 
-    // Бүсийн код өгөгдсөн бол нэмэх
-    if (params.largeClassCode) {
-      searchParams.largeClassCode = params.largeClassCode;
-    }
-    if (params.middleClassCode) {
-      searchParams.middleClassCode = params.middleClassCode;
-    }
-    if (params.smallClassCode) {
-      searchParams.smallClassCode = params.smallClassCode;
-    }
+  // Affiliate ID явуулбал Rakuten хариундаа hotelInformationUrl-г affiliate холбоос болгож өгдөг
+  if (RAKUTEN_AFFILIATE_ID) searchParams.affiliateId = RAKUTEN_AFFILIATE_ID;
 
-    // Координат өгөгдсөн бол нэмэх
-    if (params.latitude && params.longitude) {
-      searchParams.latitude = params.latitude;
-      searchParams.longitude = params.longitude;
-      searchParams.searchRadius = params.searchRadius || 3; // Радиус (анхдагч нь 3км)
-    }
-    // Хэрэв бүсийн код болон координат байхгүй бол Токиог анхдагчаар хайх
-    else if (!params.largeClassCode && !params.middleClassCode && !params.smallClassCode) {
-      // Токиогийн координат
-      searchParams.latitude = 35.6812;
-      searchParams.longitude = 139.7671;
-      searchParams.searchRadius = 3; // 3км радиус
-    }
-
-    // Бусад хайлтын параметрүүдийг нэмэх
-    if (params.checkinDate) searchParams.checkinDate = params.checkinDate;
-    if (params.checkoutDate) searchParams.checkoutDate = params.checkoutDate;
-    if (params.adultNum) searchParams.adultNum = params.adultNum;
-
-    searchParams.hits = params.hits || 30; // Илэрцийн тоо (анхдагч нь 30)
-    searchParams.page = params.page || 1; // Хуудасны дугаар (анхдагч нь 1)
-    searchParams.datumType = 1; // WGS84 координат систем
-
-    // URL дээр параметрүүдийг нэмэх
-    Object.entries(searchParams).forEach(([key, value]) => {
-      url.searchParams.append(key, String(value));
-    });
-
-    // console.log('🔄 Calling Rakuten Travel API:', url.toString().replace(RAKUTEN_APP_ID, '***')); // API дуудаж буйг лог хийх
-
-    const response = await fetch(url.toString(), {
-      method: 'GET', // GET хүсэлт
-    });
-
-    // console.log('📡 API Response Status:', response.status); // Хариуны статусыг лог хийх
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('❌ Rakuten API Error:', errorText); // Алдааг лог хийх
-      throw new Error(`API request failed: ${response.status}`); // Алдаа шидэх
-    }
-
-    const data = await response.json(); // JSON өгөгдлийг авах
-    // console.log('📦 Rakuten API Response:', data); // Өгөгдлийг лог хийх
-
-    return transformRakutenResponse(data); // Өгөгдлийг хөрвүүлж буцаах
-  } catch (error) {
-    console.error('❌ Error fetching from Rakuten Travel API:', error); // Алдаа гарвал лог хийх
-    return []; // Хоосон жагсаалт буцаах
+  // Бүсийн код өгөгдсөн бол нэмэх
+  if (params.largeClassCode) {
+    searchParams.largeClassCode = params.largeClassCode;
   }
+  if (params.middleClassCode) {
+    searchParams.middleClassCode = params.middleClassCode;
+  }
+  if (params.smallClassCode) {
+    searchParams.smallClassCode = params.smallClassCode;
+  }
+
+  // Координат өгөгдсөн бол нэмэх
+  if (params.latitude && params.longitude) {
+    searchParams.latitude = params.latitude;
+    searchParams.longitude = params.longitude;
+    searchParams.searchRadius = params.searchRadius || 3; // Радиус (анхдагч нь 3км)
+  }
+  // Хэрэв бүсийн код болон координат байхгүй бол Токиог анхдагчаар хайх
+  else if (!params.largeClassCode && !params.middleClassCode && !params.smallClassCode) {
+    // Токиогийн координат
+    searchParams.latitude = 35.6812;
+    searchParams.longitude = 139.7671;
+    searchParams.searchRadius = 3; // 3км радиус
+  }
+
+  // Бусад хайлтын параметрүүдийг нэмэх
+  // Огноо, хүний тоог зөвхөн VacantHotelSearch дэмждэг
+  if (searchVacancy) {
+    searchParams.checkinDate = params.checkinDate!;
+    searchParams.checkoutDate = params.checkoutDate!;
+    searchParams.adultNum = params.adultNum || 1;
+    searchParams.responseType = 'large'; // Анхдагч 'small' нь хаяг, үнэлгээг буцаадаггүй
+  }
+
+  searchParams.hits = params.hits || 30; // Илэрцийн тоо (анхдагч нь 30)
+  searchParams.page = params.page || 1; // Хуудасны дугаар (анхдагч нь 1)
+  searchParams.datumType = 1; // WGS84 координат систем
+
+  // URL дээр параметрүүдийг нэмэх
+  Object.entries(searchParams).forEach(([key, value]) => {
+    url.searchParams.append(key, String(value));
+  });
+
+  // console.log('🔄 Calling Rakuten Travel API:', url.toString().replace(RAKUTEN_APP_ID, '***')); // API дуудаж буйг лог хийх
+
+  const request = () =>
+    fetch(url, {
+      headers: {
+        accessKey: RAKUTEN_ACCESS_KEY, // Нууц түлхүүрийг URL биш header-ээр явуулна
+        Referer: `${RAKUTEN_SITE_URL}/`, // Шинэ API бүртгэлтэй сайтын Referer шаарддаг
+        Origin: RAKUTEN_SITE_URL,
+      },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(15000),
+    });
+
+  let response = await request();
+
+  // Хэт олон хүсэлт (429) бол түр хүлээгээд нэг удаа дахин оролдох
+  if (response.status === 429) {
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    response = await request();
+  }
+
+  if (response.status === 404) {
+    return []; // Энэ хуудсанд илэрц алга
+  }
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Rakuten API ${response.status}: ${errorText.slice(0, 300)}`);
+  }
+
+  return transformRakutenResponse(await response.json()); // Өгөгдлийг хөрвүүлж буцаах
 }
 
 /**
@@ -142,18 +147,19 @@ function transformRakutenResponse(data: any): Hotel[] {
 
   return data.hotels.map((hotelArray: any) => {
     // Зочид буудал бүр [hotelBasicInfo, hotelRatingInfo] гэсэн массив байна
-    const hotelData = hotelArray[0];
-    const ratingData = hotelArray[1];
-    const hotel = hotelData?.hotelBasicInfo;
-    const ratings = ratingData?.hotelRatingInfo;
+    // (сул өрөөний хайлтад roomInfo нэмж ирнэ)
+    const hotel = hotelArray.find((item: any) => item.hotelBasicInfo)?.hotelBasicInfo;
+    const ratings = hotelArray.find((item: any) => item.hotelRatingInfo)?.hotelRatingInfo;
 
     if (!hotel) {
       return null; // Мэдээлэл дутуу бол алгасах
     }
 
+    // Сул өрөөний үнэ байвал түүнийг, үгүй бол буудлын доод үнийг харуулна
+    const price = lowestRoomPrice(hotelArray) ?? parseFloat(hotel.hotelMinCharge || 0);
+
     // Захиалгын URL-г авах
     const bookingUrl = hotel.hotelInformationUrl || '';
-    const affiliateUrl = buildAffiliateUrl(bookingUrl); // Affiliate URL үүсгэх
 
     // Дэлгэрэнгүй үнэлгээг задлах
     const detailedRatings = ratings ? {
@@ -173,12 +179,12 @@ function transformRakutenResponse(data: any): Hotel[] {
       nameMn: hotel.hotelName || '', // Монгол нэр (API-аас ирэхгүй тул япон нэрийг ашиглав)
       location: `${hotel.address1 || ''} ${hotel.address2 || ''}`.trim(), // Байршил
       locationJp: hotel.address1 || '', // Япон байршил
-      city: hotel.address1 || 'Tokyo', // Хот
+      city: extractCity(hotel.address2) || hotel.address1 || 'Tokyo', // Хот/дүүрэг
       prefecture: hotel.address1 || 'Tokyo', // Муж
       description: hotel.hotelSpecial || hotel.hotelName || '', // Тайлбар
       descriptionJp: hotel.hotelSpecial || '', // Япон тайлбар
       descriptionMn: hotel.hotelSpecial || '', // Монгол тайлбар
-      price: parseFloat(hotel.hotelMinCharge || 0), // Үнэ
+      price, // Үнэ
       currency: 'JPY', // Валют
       rating: parseFloat(hotel.reviewAverage || 0), // Үнэлгээ
       reviewCount: parseInt(hotel.reviewCount || 0), // Сэтгэгдлийн тоо
@@ -190,7 +196,7 @@ function transformRakutenResponse(data: any): Hotel[] {
           name: 'Standard Room',
           nameJp: 'スタンダードルーム',
           nameMn: 'Энгийн өрөө',
-          price: parseFloat(hotel.hotelMinCharge || 0),
+          price,
           capacity: 2,
           available: true,
         },
@@ -201,8 +207,8 @@ function transformRakutenResponse(data: any): Hotel[] {
           lng: parseFloat(hotel.longitude),
         }
         : undefined, // Координат
-      bookingUrl: bookingUrl, // Анхны URL
-      affiliateUrl: affiliateUrl, // Affiliate URL
+      bookingUrl: bookingUrl, // Захиалгын URL
+      affiliateUrl: RAKUTEN_AFFILIATE_ID ? bookingUrl : undefined, // Affiliate ID тохируулсан бол энэ нь affiliate холбоос
 
       // Нэмэлт талбарууд
       access: hotel.access || undefined, // Хандалт
@@ -215,6 +221,26 @@ function transformRakutenResponse(data: any): Hotel[] {
 
     return transformedHotel;
   }).filter((hotel: Hotel | null): hotel is Hotel => hotel !== null); // Null утгуудыг шүүх
+}
+
+/**
+ * Сул өрөөнүүдийн хамгийн бага үнэ (эхний шөнийн, бүх зочны нийт дүн)
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function lowestRoomPrice(hotelArray: any[]): number | undefined {
+  const totals = hotelArray
+    .flatMap(item => item.roomInfo ?? [])
+    .map(room => Number(room.dailyCharge?.total))
+    .filter(total => total > 0);
+  return totals.length > 0 ? Math.min(...totals) : undefined;
+}
+
+/**
+ * Хаягаас хот/дүүргийг ялгах
+ * Жишээ: "千代田区丸の内1-9-1" -> "千代田区", "大阪市中央区北浜2-1" -> "大阪市中央区"
+ */
+function extractCity(address?: string): string {
+  return address?.match(/^(?:[^市区]+市[^市区]+区|.+?[市区町村])/)?.[0] || '';
 }
 
 /**
