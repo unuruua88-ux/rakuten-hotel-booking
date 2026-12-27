@@ -14,6 +14,7 @@ export function isRakutenConfigured(): boolean {
 
 // Rakuten хайлтын параметрүүдийн интерфэйс
 interface RakutenSearchParams {
+  hotelNo?: string; // Нэг буудлын дугаар (өгвөл бусад байршлын параметр хэрэггүй)
   largeClassCode?: string; // Бүсийн код
   middleClassCode?: string; // Мужийн код
   smallClassCode?: string; // Хотын код
@@ -68,8 +69,11 @@ export async function fetchHotelsFromRakuten(
     searchParams.smallClassCode = params.smallClassCode;
   }
 
+  if (params.hotelNo) {
+    searchParams.hotelNo = params.hotelNo;
+  }
   // Координат өгөгдсөн бол нэмэх
-  if (params.latitude && params.longitude) {
+  else if (params.latitude && params.longitude) {
     searchParams.latitude = params.latitude;
     searchParams.longitude = params.longitude;
     searchParams.searchRadius = params.searchRadius || 3; // Радиус (анхдагч нь 3км)

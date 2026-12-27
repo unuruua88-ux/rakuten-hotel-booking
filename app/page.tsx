@@ -1,12 +1,15 @@
 'use client'; // Клиент талд ажиллах компонент
 
-import { useState, useEffect } from 'react'; // React-ийн хукуудыг импортлох
+import { useCallback, useState, useEffect } from 'react'; // React-ийн хукуудыг импортлох
 import { RAKUTEN_AREAS } from '@/lib/api/rakuten'; // Rakuten-ийн бүс нутгийн мэдээллийг импортлох
 import { Coordinates, SearchFilters } from '@/types/hotel'; // Хайлтын шүүлтүүрийн төрлийг импортлох
 import { Language, useTranslation } from '@/lib/i18n'; // Орчуулгын функцийг импортлох
 import HotelCard from '@/components/hotels/HotelCard'; // Зочид буудлын картын компонентийг импортлох
 import SearchBar from '@/components/search/SearchBar'; // Хайлтын талбарын компонентийг импортлох
 import FilterPanel from '@/components/search/FilterPanel'; // Шүүлтүүрийн самбарын компонентийг импортлох
+import AccountBar from '@/components/account/AccountBar'; // Нэвтрэх мөр
+import { useAccount } from '@/components/account/useAccount'; // Нэвтрэлтийн төлөв
+import HotelQrModal, { QrTarget, takePendingQr } from '@/components/hotels/HotelQrModal'; // QR цонх
 import InstallApp from '@/components/InstallApp'; // Апп болгож суулгах товч
 import Header from '@/components/Header'; // Толгой хэсгийн компонентийг импортлох
 import { filterHotels } from '@/lib/filterHotels'; // Шүүлтүүрийн функцийг импортлох
@@ -18,6 +21,9 @@ export default function Home() {
   const [filters, setFilters] = useState<SearchFilters>({}); // Шүүлтүүрийн төлөв
   const [showFilters, setShowFilters] = useState(false); // Шүүлтүүр харуулах эсэх төлөв
   const [selectedCity, setSelectedCity] = useState('tokyo'); // Сонгогдсон хот (анхдагч нь Токио)
+  const account = useAccount(); // Нэвтэрсэн хэрэглэгч
+  const [qrTarget, setQrTarget] = useState<QrTarget>(); // QR нь нээлттэй буудал
+  const closeQr = useCallback(() => setQrTarget(undefined), []);
   const [near, setNear] = useState<Coordinates>(); // Хэрэглэгчийн байршил (ойролцоох хайлтад)
   const [locating, setLocating] = useState(false); // Байршил тогтоож буй эсэх
   const [locationError, setLocationError] = useState<'denied' | 'failed'>(); // Байршлын алдаа
@@ -36,6 +42,13 @@ export default function Home() {
   useEffect(() => {
     searchHotels(selectedCity, { checkIn, checkOut, guests }, near); // Хайлт хийх
   }, [selectedCity, near, checkIn, checkOut, guests]); // Эдгээр утгууд өөрчлөгдөхөд дахин ажиллана
+
+  // Нэвтэрч буцаж ирэхэд өмнө нь дарсан буудлын QR-ийг нээх
+  useEffect(() => {
+    if (!account?.user) return;
+    const pending = takePendingQr();
+    if (pending) setQrTarget(pending);
+  }, [account]);
 
   // Хот өөрчлөгдөх үед дуудагдах функц
   const handleCityChange = (cityKey: string) => {
@@ -117,6 +130,7 @@ export default function Home() {
           </p>
         </div>
 
+        <AccountBar account={account} language={language} />
         <InstallApp language={language} />
 
         <SearchBar
@@ -253,6 +267,7 @@ export default function Home() {
                       key={hotel.id}
                       hotel={hotel}
                       language={language}
+                      onShowQr={setQrTarget}
                     />
                   ))}
                 </div>
@@ -261,6 +276,8 @@ export default function Home() {
           )}
         </div>
       </main>
+
+      {qrTarget && <HotelQrModal target={qrTarget} account={account} language={language} onClose={closeQr} />}
     </div>
   );
 }

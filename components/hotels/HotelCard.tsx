@@ -7,12 +7,13 @@ import HotelDetailsModal from './HotelDetailsModal'; // Дэлгэрэнгүй �
 
 // HotelCard компонентийн пропсуудын төрлийг тодорхойлох
 interface HotelCardProps {
+  onShowQr: (target: { id: string; name: string }) => void; // Нэр дээр дарахад QR харуулах
   hotel: Hotel; // Зочид буудлын мэдээлэл
   language: Language; // Сонгогдсон хэл
 }
 
 // HotelCard компонент
-export default function HotelCard({ hotel, language }: HotelCardProps) {
+export default function HotelCard({ hotel, language, onShowQr }: HotelCardProps) {
   const t = useTranslation(language); // Орчуулгын хувьсагч
 
   // Захиалга хийх товч дарахад ажиллах функц
@@ -79,9 +80,10 @@ export default function HotelCard({ hotel, language }: HotelCardProps) {
         <div className="p-5 flex flex-col flex-1"> {/* Мэдээллийн хэсэг */}
           <h3
             className="text-xl font-bold text-gray-900 mb-2 cursor-pointer hover:text-blue-600 transition-colors" // Гарчиг загвар
-            onClick={() => setIsModalOpen(true)}
           >
-            {getLocalizedName()} {/* Зочид буудлын нэр */}
+            <button type="button" onClick={() => onShowQr({ id: hotel.id, name: getLocalizedName() })} className="text-left">
+              {getLocalizedName()} <span aria-hidden="true" className="text-sm font-medium text-blue-700 whitespace-nowrap">▣ QR</span>
+            </button>
           </h3>
 
           {/* Байршил ба Станц */}
