@@ -2,18 +2,16 @@
 
 import { Hotel } from '@/types/hotel'; // Зочид буудлын төрлийг импортлох
 import { Language, useTranslation } from '@/lib/i18n'; // Орчуулгын функцийг импортлох
-import { useState } from 'react'; // React-ийн useState хукийг импортлох
-import HotelDetailsModal from './HotelDetailsModal'; // Дэлгэрэнгүй мэдээллийн модалыг импортлох
 
 // HotelCard компонентийн пропсуудын төрлийг тодорхойлох
 interface HotelCardProps {
-  onShowQr: (target: { id: string; name: string }) => void; // Нэр дээр дарахад QR харуулах
+  onOpen: (action: 'qr' | 'details', hotel: Hotel, name: string) => void; // QR эсвэл дэлгэрэнгүйг нээх (нэвтрэлт шаардана)
   hotel: Hotel; // Зочид буудлын мэдээлэл
   language: Language; // Сонгогдсон хэл
 }
 
 // HotelCard компонент
-export default function HotelCard({ hotel, language, onShowQr }: HotelCardProps) {
+export default function HotelCard({ hotel, language, onOpen }: HotelCardProps) {
   const t = useTranslation(language); // Орчуулгын хувьсагч
 
   // Захиалга хийх товч дарахад ажиллах функц
@@ -53,12 +51,12 @@ export default function HotelCard({ hotel, language, onShowQr }: HotelCardProps)
     }
   };
 
-  const [isModalOpen, setIsModalOpen] = useState(false); // Модал нээлттэй эсэхийг хадгалах төлөв
+  const openDetails = () => onOpen('details', hotel, getLocalizedName()); // Дэлгэрэнгүйг нээх
 
   return (
     <>
       <div className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 flex flex-col h-full"> {/* Картын үндсэн загвар */}
-        <div className="relative h-56 bg-gray-200 shrink-0 cursor-pointer" onClick={() => setIsModalOpen(true)}> {/* Зургийн хэсэг */}
+        <div className="relative h-56 bg-gray-200 shrink-0 cursor-pointer" onClick={openDetails}> {/* Зургийн хэсэг */}
           <img
             src={hotel.images[0]} // Зургийн эх сурвалж
             alt={getLocalizedName()} // Зургийн тайлбар
@@ -81,7 +79,7 @@ export default function HotelCard({ hotel, language, onShowQr }: HotelCardProps)
           <h3
             className="text-xl font-bold text-gray-900 mb-2 cursor-pointer hover:text-blue-600 transition-colors" // Гарчиг загвар
           >
-            <button type="button" onClick={() => onShowQr({ id: hotel.id, name: getLocalizedName() })} className="text-left">
+            <button type="button" onClick={() => onOpen('qr', hotel, getLocalizedName())} className="text-left">
               {getLocalizedName()} <span aria-hidden="true" className="text-sm font-medium text-blue-700 whitespace-nowrap">▣ QR</span>
             </button>
           </h3>
@@ -172,7 +170,7 @@ export default function HotelCard({ hotel, language, onShowQr }: HotelCardProps)
           {/* Товчлуурууд */}
           <div className="grid grid-cols-2 gap-3">
             <button
-              onClick={() => setIsModalOpen(true)}
+              onClick={openDetails}
               className="w-full bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-3 px-2 rounded-lg transition-all duration-200 flex items-center justify-center gap-2"
             >
               <span className="text-base">{t.details || 'Details'}</span> {/* Дэлгэрэнгүй товч */}
@@ -193,13 +191,6 @@ export default function HotelCard({ hotel, language, onShowQr }: HotelCardProps)
           </p>
         </div>
       </div>
-
-      <HotelDetailsModal
-        hotel={hotel}
-        language={language}
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-      />
     </>
   );
 }

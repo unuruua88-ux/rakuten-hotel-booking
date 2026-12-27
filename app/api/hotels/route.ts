@@ -1,11 +1,24 @@
 import { NextResponse } from 'next/server';
 import { Coordinates, Hotel } from '@/types/hotel';
+import { currentUser } from '@/auth';
 import { mockHotels } from '@/data/hotels';
 import { filterDemoVacancy } from '@/lib/demoAvailability';
 import { sortByDistance } from '@/lib/distance';
 import { fetchHotelsFromRakuten, isRakutenConfigured, RAKUTEN_AREAS } from '@/lib/api/rakuten';
 
 const DEMO_NEARBY_KM = 50;
+
+// Дэлгэрэнгүй мэдээллийг зөвхөн нэвтэрсэн хэрэглэгчид өгнө
+async function hideDetails(hotels: Hotel[]): Promise<Hotel[]> {
+  if (await currentUser()) return hotels;
+  return hotels.map(hotel => ({
+    ...hotel,
+    phone: undefined,
+    postalCode: undefined,
+    parking: undefined,
+    coordinates: undefined,
+  }));
+}
 
 // Жишээ буудал цөөн тул 50 км дотор хайж, олдохгүй бол (жишээ нь Монголоос) хамгийн ойр 10-ыг өгнө
 function demoNearby(hotels: Hotel[], near: Coordinates): Hotel[] {
@@ -59,7 +72,7 @@ export async function GET(request: Request) {
       : areaHotels;
     return NextResponse.json({
       demo: true,
-      hotels: near ? demoNearby(hotels, near) : hotels,
+      hotels: await hideDetails(near ? demoNearby(hotels, near) : hotels),
     });
   }
 
@@ -84,7 +97,7 @@ export async function GET(request: Request) {
       )
     );
     const hotels = pages.flat();
-    return NextResponse.json({ demo: false, hotels: near ? sortByDistance(hotels, near) : hotels });
+    return NextResponse.json({ demo: false, hotels: await hideDetails(near ? sortByDistance(hotels, near) : hotels) });
   } catch (error) {
     console.error('❌ Rakuten Travel API:', error);
     const message = error instanceof Error ? error.message : 'Rakuten API error';

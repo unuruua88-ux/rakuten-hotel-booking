@@ -5,28 +5,30 @@ import { signIn } from 'next-auth/react';
 import { Account } from '@/components/account/useAccount';
 import { Language, useTranslation } from '@/lib/i18n';
 
-export interface QrTarget {
+// Хэрэглэгчийн нээх гэсэн зүйл
+export interface HotelTarget {
+  action: 'qr' | 'details';
   id: string;
   name: string;
 }
 
-const PENDING_KEY = 'qr-hotel'; // Нэвтэрч ирсний дараа QR-ийг үргэлжлүүлж нээхэд
+const PENDING_KEY = 'pending-hotel'; // Нэвтэрч ирсний дараа үргэлжлүүлж нээхэд
 
 // Нэвтрэхээс өмнө дарсан буудлыг нэг удаа буцааж авах
-export function takePendingQr(): QrTarget | undefined {
+export function takePendingTarget(): HotelTarget | undefined {
   const saved = sessionStorage.getItem(PENDING_KEY);
   sessionStorage.removeItem(PENDING_KEY);
   return saved ? JSON.parse(saved) : undefined;
 }
 
 interface HotelQrModalProps {
-  target: QrTarget;
+  target: HotelTarget;
   account?: Account;
   language: Language;
   onClose: () => void;
 }
 
-// Буудлын нэр дээр дарахад нээгдэх QR цонх
+// Нэвтрэхийг хүсэх цонх, нэвтэрсэн бол QR код
 export default function HotelQrModal({ target, account, language, onClose }: HotelQrModalProps) {
   const t = useTranslation(language);
   const [qr, setQr] = useState<{ url: string; svg: string }>();
@@ -34,7 +36,7 @@ export default function HotelQrModal({ target, account, language, onClose }: Hot
   const signedIn = Boolean(account?.user);
 
   useEffect(() => {
-    if (!signedIn) return;
+    if (!signedIn || target.action !== 'qr') return;
     let active = true;
     setQr(undefined);
     setFailed(false);
@@ -48,7 +50,7 @@ export default function HotelQrModal({ target, account, language, onClose }: Hot
     return () => {
       active = false;
     };
-  }, [signedIn, target.id, language]);
+  }, [signedIn, target.action, target.id, language]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
@@ -69,7 +71,7 @@ export default function HotelQrModal({ target, account, language, onClose }: Hot
   } else if (!signedIn) {
     content = (
       <>
-        <p className="mb-5">{t.signInForQr}</p>
+        <p className="mb-5">{target.action === 'qr' ? t.signInForQr : t.signInForDetails}</p>
         <button onClick={handleSignIn} className="w-full min-h-[48px] px-4 rounded-lg bg-blue-700 text-white font-bold">
           {t.signIn}
         </button>

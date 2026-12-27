@@ -2,14 +2,15 @@
 
 import { useCallback, useState, useEffect } from 'react'; // React-ийн хукуудыг импортлох
 import { RAKUTEN_AREAS } from '@/lib/api/rakuten'; // Rakuten-ийн бүс нутгийн мэдээллийг импортлох
-import { Coordinates, SearchFilters } from '@/types/hotel'; // Хайлтын шүүлтүүрийн төрлийг импортлох
+import { Coordinates, Hotel, SearchFilters } from '@/types/hotel'; // Хайлтын шүүлтүүрийн төрлийг импортлох
 import { Language, useTranslation } from '@/lib/i18n'; // Орчуулгын функцийг импортлох
 import HotelCard from '@/components/hotels/HotelCard'; // Зочид буудлын картын компонентийг импортлох
 import SearchBar from '@/components/search/SearchBar'; // Хайлтын талбарын компонентийг импортлох
 import FilterPanel from '@/components/search/FilterPanel'; // Шүүлтүүрийн самбарын компонентийг импортлох
 import AccountBar from '@/components/account/AccountBar'; // Нэвтрэх мөр
 import { useAccount } from '@/components/account/useAccount'; // Нэвтрэлтийн төлөв
-import HotelQrModal, { QrTarget, takePendingQr } from '@/components/hotels/HotelQrModal'; // QR цонх
+import HotelDetailsModal from '@/components/hotels/HotelDetailsModal'; // Дэлгэрэнгүй цонх
+import HotelQrModal, { HotelTarget, takePendingTarget } from '@/components/hotels/HotelQrModal'; // Нэвтрэх/QR цонх
 import InstallApp from '@/components/InstallApp'; // Апп болгож суулгах товч
 import Header from '@/components/Header'; // Толгой хэсгийн компонентийг импортлох
 import { filterHotels } from '@/lib/filterHotels'; // Шүүлтүүрийн функцийг импортлох
@@ -22,8 +23,9 @@ export default function Home() {
   const [showFilters, setShowFilters] = useState(false); // Шүүлтүүр харуулах эсэх төлөв
   const [selectedCity, setSelectedCity] = useState('tokyo'); // Сонгогдсон хот (анхдагч нь Токио)
   const account = useAccount(); // Нэвтэрсэн хэрэглэгч
-  const [qrTarget, setQrTarget] = useState<QrTarget>(); // QR нь нээлттэй буудал
-  const closeQr = useCallback(() => setQrTarget(undefined), []);
+  const [target, setTarget] = useState<HotelTarget>(); // Нэвтрэх эсвэл QR цонх нээлттэй буудал
+  const [detailsHotel, setDetailsHotel] = useState<Hotel>(); // Дэлгэрэнгүй нь нээлттэй буудал
+  const closeTarget = useCallback(() => setTarget(undefined), []);
   const [near, setNear] = useState<Coordinates>(); // Хэрэглэгчийн байршил (ойролцоох хайлтад)
   const [locating, setLocating] = useState(false); // Байршил тогтоож буй эсэх
   const [locationError, setLocationError] = useState<'denied' | 'failed'>(); // Байршлын алдаа
@@ -43,12 +45,32 @@ export default function Home() {
     searchHotels(selectedCity, { checkIn, checkOut, guests }, near); // Хайлт хийх
   }, [selectedCity, near, checkIn, checkOut, guests]); // Эдгээр утгууд өөрчлөгдөхөд дахин ажиллана
 
-  // Нэвтэрч буцаж ирэхэд өмнө нь дарсан буудлын QR-ийг нээх
+  // Буудлын картаас QR эсвэл дэлгэрэнгүйг нээх. Нэвтрээгүй бол нэвтрэх цонх гарна
+  const handleOpen = (action: HotelTarget['action'], hotel: Hotel, name: string) => {
+    if (action === 'details' && account?.user) setDetailsHotel(hotel);
+    else setTarget({ action, id: hotel.id, name });
+  };
+
+  // Нэвтэрч буцаж ирэхэд өмнө нь дарсан зүйлийг үргэлжлүүлж нээх
   useEffect(() => {
     if (!account?.user) return;
-    const pending = takePendingQr();
-    if (pending) setQrTarget(pending);
+    const pending = takePendingTarget();
+    if (pending) setTarget(pending);
   }, [account]);
+
+  // Нэвтэрсэн бол дэлгэрэнгүйг серверээс авч нээх
+  useEffect(() => {
+    if (!account?.user || target?.action !== 'details') return;
+    let active = true;
+    fetch(`/api/hotels/${encodeURIComponent(target.id)}`)
+      .then(response => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
+      .then(hotel => active && setDetailsHotel(hotel))
+      .catch(err => console.error('Hotel details:', err))
+      .finally(() => active && setTarget(undefined));
+    return () => {
+      active = false;
+    };
+  }, [account, target]);
 
   // Хот өөрчлөгдөх үед дуудагдах функц
   const handleCityChange = (cityKey: string) => {
@@ -267,7 +289,7 @@ export default function Home() {
                       key={hotel.id}
                       hotel={hotel}
                       language={language}
-                      onShowQr={setQrTarget}
+                      onOpen={handleOpen}
                     />
                   ))}
                 </div>
@@ -277,7 +299,10 @@ export default function Home() {
         </div>
       </main>
 
-      {qrTarget && <HotelQrModal target={qrTarget} account={account} language={language} onClose={closeQr} />}
+      {target && <HotelQrModal target={target} account={account} language={language} onClose={closeTarget} />}
+      {detailsHotel && (
+        <HotelDetailsModal hotel={detailsHotel} language={language} isOpen onClose={() => setDetailsHotel(undefined)} />
+      )}
     </div>
   );
 }
